@@ -1,0 +1,343 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-cairo: "Cairo", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-navy-950: #0b1e36;
+  --color-navy-900: #102a4c;
+  --color-navy-800: #173a66;
+  --color-navy-700: #214d85;
+  --color-gold-400: #fbbf24;
+  --color-gold-500: #f59e0b;
+  --color-gold-600: #d97706;
+  --color-neon-green: #22c55e;
+  --color-neon-cyan: #38bdf8;
+  --color-neon-rose: #ef4444;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  font-family: "Cairo", sans-serif;
+  background-color: #091a30;
+  background-image:
+    radial-gradient(ellipse 110% 60% at 50% -10%, rgba(56, 189, 248, 0.14), transparent 62%),
+    radial-gradient(ellipse 70% 50% at 88% 18%, rgba(251, 191, 36, 0.07), transparent 58%),
+    linear-gradient(180deg, #0b1e36 0%, #08172b 58%, #071324 100%);
+  background-attachment: fixed;
+  color: #f8fafc;
+  overflow-x: hidden;
+  touch-action: manipulation;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "kern" 1, "liga" 1;
+}
+
+img,
+svg,
+canvas {
+  image-rendering: -webkit-optimize-contrast;
+  shape-rendering: geometricPrecision;
+}
+
+button,
+[role="button"],
+input,
+select,
+label {
+  touch-action: manipulation;
+}
+
+button,
+[role="button"] {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.18s ease, opacity 0.16s ease;
+}
+
+button:active:not(:disabled),
+[role="button"]:active {
+  transform: scale(0.975);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.surface-panel {
+  background: linear-gradient(180deg, rgba(18, 46, 82, 0.96) 0%, rgba(12, 32, 59, 0.98) 100%);
+  border: 1px solid rgba(148, 197, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 10px 26px rgba(2, 8, 20, 0.36);
+}
+
+.studio-frame {
+  background: linear-gradient(165deg, rgba(20, 52, 92, 0.97) 0%, rgba(11, 30, 54, 0.99) 100%);
+  border: 1px solid rgba(148, 197, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 16px 38px rgba(2, 8, 20, 0.44);
+}
+
+.game-card {
+  background: linear-gradient(180deg, #163761 0%, #0f2746 100%);
+  border: 1px solid rgba(148, 197, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 8px 20px rgba(2, 8, 20, 0.34);
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.22s ease;
+}
+
+.game-card img {
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+.game-card:hover {
+  border-color: rgba(56, 189, 248, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 16px 32px rgba(2, 8, 20, 0.52),
+    0 0 0 1px rgba(56, 189, 248, 0.18);
+  transform: translateY(-3px) translateZ(0);
+}
+
+.game-card:hover img {
+  transform: scale(1.045) translateZ(0);
+  filter: contrast(1.04) saturate(1.06);
+}
+
+.game-card:active {
+  transform: scale(0.978) translateZ(0);
+}
+
+.crash-orange-btn {
+  background: linear-gradient(180deg, #ff9d2e 0%, #ea580c 100%);
+  border: 1px solid rgba(255, 214, 153, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(124, 45, 18, 0.45),
+    0 8px 20px rgba(234, 88, 12, 0.38);
+}
+
+.crash-orange-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #ffaf4c 0%, #f97316 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 10px 24px rgba(249, 115, 22, 0.46);
+}
+
+.crash-cash-btn {
+  background: linear-gradient(180deg, #2ed66b 0%, #15803d 100%);
+  border: 1px solid rgba(187, 247, 208, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(20, 83, 45, 0.45),
+    0 8px 20px rgba(21, 128, 61, 0.38);
+}
+
+.crash-cash-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    0 10px 24px rgba(34, 197, 94, 0.45);
+}
+
+.felt-table {
+  background:
+    radial-gradient(circle at 50% 18%, rgba(16, 185, 129, 0.26), transparent 58%),
+    radial-gradient(circle at 50% 100%, rgba(9, 24, 44, 0.96), rgba(5, 58, 45, 0.98) 72%);
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 54px rgba(0, 0, 0, 0.62),
+    0 14px 34px rgba(2, 8, 20, 0.44);
+}
+
+.playing-card {
+  background: linear-gradient(180deg, #ffffff 0%, #eef2f6 100%);
+  color: #0f172a;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: 10px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 10px 22px rgba(0, 0, 0, 0.42);
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+.playing-card-back {
+  background:
+    repeating-linear-gradient(
+      45deg,
+      #1a4172,
+      #1a4172 6px,
+      #102a4c 6px,
+      #102a4c 12px
+    );
+  border: 2px solid rgba(251, 191, 36, 0.72);
+  border-radius: 10px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 10px 22px rgba(0, 0, 0, 0.44);
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) translateZ(0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) translateZ(0);
+  }
+}
+
+.animate-view-enter {
+  animation: view-enter 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-toast-in {
+  animation: toast-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes reel-spin {
+  0% {
+    transform: translateY(-14px);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translateY(14px);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-14px);
+    opacity: 0.7;
+  }
+}
+
+.animate-reel-spin {
+  animation: reel-spin 0.16s linear infinite;
+}
+
+@keyframes bg-dice-tumble {
+  0% {
+    transform: translate(-36px, -18px) rotate(-180deg) scale(0.86);
+    opacity: 0.7;
+  }
+  45% {
+    transform: translate(8px, -14px) rotate(120deg) scale(1.08);
+    opacity: 1;
+  }
+  75% {
+    transform: translate(-4px, 3px) rotate(330deg) scale(0.98);
+  }
+  100% {
+    transform: translate(0, 0) rotate(360deg) scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-bg-dice {
+  animation: bg-dice-tumble 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes bg-pulse-ring {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.animate-bg-pulse {
+  animation: bg-pulse-ring 1.35s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes bg-hit-flash {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+.animate-bg-hit {
+  animation: bg-hit-flash 0.52s ease-out forwards;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Crisp desktop scrollbar */
+@media (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #081526;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(148, 197, 255, 0.24);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(56, 189, 248, 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-view-enter,
+  .animate-toast-in,
+  .animate-reel-spin,
+  .animate-bg-dice,
+  .animate-bg-pulse,
+  .animate-bg-hit {
+    animation: none;
+  }
+  .game-card,
+  .game-card img,
+  button,
+  [role="button"] {
+    transition: none;
+  }
+}

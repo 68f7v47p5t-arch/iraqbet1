@@ -1,0 +1,350 @@
+{
+  "entities": {
+    "AccountDoc": {
+      "title": "Phone Account & Wallet",
+      "description": "Cross-device account record keyed by normalized Iraqi phone number (or admin ID), with hashed password and synced IQD balance.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 24, "pattern": "^[0-9]+$" },
+        "phone": { "type": "string", "maxLength": 24, "pattern": "^[0-9]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "passwordHash": { "type": "string", "minLength": 8, "maxLength": 128 },
+        "refCode": { "type": "string", "minLength": 3, "maxLength": 24, "pattern": "^[A-Z0-9_\\-]+$" },
+        "referredBy": { "type": "string", "maxLength": 24 },
+        "balance": { "type": "number" },
+        "banned": { "type": "boolean" },
+        "createdAtMs": { "type": "number" },
+        "updatedAtMs": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "phone",
+        "name",
+        "role",
+        "passwordHash",
+        "refCode",
+        "balance",
+        "banned",
+        "createdAtMs",
+        "updatedAtMs",
+        "updatedAt"
+      ]
+    },
+    "TransactionDoc": {
+      "title": "Account Transaction",
+      "description": "Financial and game ledger record belonging to a phone account.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "phone": { "type": "string", "maxLength": 24, "pattern": "^[0-9]+$" },
+        "type": {
+          "type": "string",
+          "enum": [
+            "deposit",
+            "withdraw",
+            "win",
+            "loss",
+            "bonus",
+            "installment_lock",
+            "installment_payout",
+            "admin_adjust"
+          ]
+        },
+        "amount": { "type": "number" },
+        "note": { "type": "string", "maxLength": 220 },
+        "voucher": { "type": "string", "maxLength": 40 },
+        "rawVoucher": { "type": "string", "maxLength": 40 },
+        "carrier": { "type": "string", "maxLength": 24 },
+        "createdAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "phone", "type", "amount", "note", "createdAtMs", "createdAt"]
+    },
+    "InstallmentDoc": {
+      "title": "Account Installment Plan",
+      "description": "Weekly investment plan owned by a phone account.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "phone": { "type": "string", "maxLength": 24, "pattern": "^[0-9]+$" },
+        "principal": { "type": "number" },
+        "rate": { "type": "number" },
+        "profit": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "createdAtMs": { "type": "number" },
+        "dueAt": { "type": "number" },
+        "status": { "type": "string", "enum": ["locked", "paid"] },
+        "claimedAt": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "phone",
+        "principal",
+        "rate",
+        "profit",
+        "totalAmount",
+        "createdAtMs",
+        "dueAt",
+        "status",
+        "updatedAt"
+      ]
+    },
+    "SportsTicketDoc": {
+      "title": "Sports Bet Ticket",
+      "description": "Placed sportsbook ticket history synced per phone account.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "phone": { "type": "string", "maxLength": 24, "pattern": "^[0-9]+$" },
+        "stake": { "type": "number" },
+        "totalOdd": { "type": "number" },
+        "won": { "type": "boolean" },
+        "payout": { "type": "number" },
+        "picksSummary": { "type": "string", "maxLength": 500 },
+        "time": { "type": "string", "maxLength": 40 },
+        "createdAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "phone", "stake", "totalOdd", "won", "payout", "picksSummary", "time", "createdAtMs", "createdAt"]
+    },
+    "ReferralDoc": {
+      "title": "Referral Record",
+      "description": "Tracks inviter code, invitee phone, and cumulative 5% deposit bonus earned.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "inviterCode": { "type": "string", "maxLength": 24, "pattern": "^[A-Z0-9_\\-]+$" },
+        "inviteePhone": { "type": "string", "maxLength": 24, "pattern": "^[0-9]+$" },
+        "commissionEarned": { "type": "number" },
+        "createdAtMs": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "inviterCode", "inviteePhone", "commissionEarned", "createdAtMs", "updatedAt"]
+    },
+    "MatchDoc": {
+      "title": "Sports Match",
+      "description": "Scheduled sports match with date/time, balanced odds, Over/Under 2 market, and lock mode.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "group": { "type": "string", "enum": ["iraq", "euro", "ucl"] },
+        "home": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "away": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "teams": { "type": "string", "minLength": 3, "maxLength": 130 },
+        "league": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "score": { "type": "string", "maxLength": 20 },
+        "kickoffAt": { "type": "number" },
+        "durationMin": { "type": "number" },
+        "lockMode": { "type": "string", "enum": ["auto", "locked", "open"] },
+        "oddHome": { "type": "number" },
+        "oddDraw": { "type": "number" },
+        "oddAway": { "type": "number" },
+        "oddOver2": { "type": "number" },
+        "oddUnder2": { "type": "number" },
+        "resultWinner": { "type": "string", "enum": ["home", "draw", "away", "cancelled"] },
+        "resultGoals": { "type": "string", "enum": ["over2", "under2", "none"] },
+        "settledAt": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "group",
+        "home",
+        "away",
+        "teams",
+        "league",
+        "score",
+        "kickoffAt",
+        "durationMin",
+        "lockMode",
+        "oddHome",
+        "oddDraw",
+        "oddAway",
+        "oddOver2",
+        "oddUnder2",
+        "updatedAt"
+      ]
+    },
+    "PlatformSettingsDoc": {
+      "title": "Platform Settings",
+      "description": "Global platform configuration controlled by admin.",
+      "type": "object",
+      "properties": {
+        "maintenanceMode": { "type": "boolean" },
+        "allowRegistration": { "type": "boolean" },
+        "announcement": { "type": "string", "maxLength": 240 },
+        "minDeposit": { "type": "number" },
+        "minWithdraw": { "type": "number" },
+        "withdrawFeePct": { "type": "number" },
+        "weeklyPlanRatePct": { "type": "number" },
+        "referralBonusPct": { "type": "number" },
+        "crashMaxCap": { "type": "number" },
+        "crashRigMode": { "type": "string", "enum": ["fair", "low", "high", "ai"] },
+        "disabledGames": { "type": "array" },
+        "appVersion": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "maintenanceMode",
+        "allowRegistration",
+        "announcement",
+        "minDeposit",
+        "minWithdraw",
+        "withdrawFeePct",
+        "weeklyPlanRatePct",
+        "referralBonusPct",
+        "crashMaxCap",
+        "crashRigMode",
+        "disabledGames",
+        "updatedAt"
+      ]
+    },
+    "PaymentRequestDoc": {
+      "title": "Payment Approval Request",
+      "description": "Pending, approved, or rejected deposit/withdraw request requiring admin approval.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "phone": { "type": "string", "maxLength": 24, "pattern": "^[0-9]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "kind": { "type": "string", "enum": ["deposit", "withdraw"] },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "amount": { "type": "number" },
+        "fee": { "type": "number" },
+        "netAmount": { "type": "number" },
+        "carrier": { "type": "string", "maxLength": 24 },
+        "voucher": { "type": "string", "maxLength": 40 },
+        "rawVoucher": { "type": "string", "maxLength": 40 },
+        "destination": { "type": "string", "maxLength": 60 },
+        "adminNote": { "type": "string", "maxLength": 200 },
+        "createdAtMs": { "type": "number" },
+        "decidedAt": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "phone",
+        "userName",
+        "kind",
+        "status",
+        "amount",
+        "fee",
+        "netAmount",
+        "createdAtMs",
+        "decidedAt",
+        "updatedAt"
+      ]
+    },
+    "OtpRequestDoc": {
+      "title": "WhatsApp OTP Verification Request",
+      "description": "Pending or sent verification code requested via WhatsApp for registration or password recovery.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "phone": { "type": "string", "maxLength": 24, "pattern": "^[0-9]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "purpose": { "type": "string", "enum": ["register", "recovery"] },
+        "code": { "type": "string", "minLength": 4, "maxLength": 8, "pattern": "^[0-9]+$" },
+        "status": { "type": "string", "enum": ["pending", "sent"] },
+        "createdAtMs": { "type": "number" },
+        "expiresAt": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "phone",
+        "userName",
+        "purpose",
+        "code",
+        "status",
+        "createdAtMs",
+        "expiresAt",
+        "updatedAt"
+      ]
+    },
+    "MatchBetDoc": {
+      "title": "Pending & Settled Sports Bet Request",
+      "description": "Unified server match betting ticket created as pending and settled by admin once the match finishes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "phone": { "type": "string", "maxLength": 24, "pattern": "^[0-9]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "stake": { "type": "number" },
+        "totalOdd": { "type": "number" },
+        "potentialPayout": { "type": "number" },
+        "payout": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "won", "lost", "refunded"] },
+        "picks": { "type": "array" },
+        "matchIds": { "type": "array" },
+        "picksSummary": { "type": "string", "maxLength": 500 },
+        "time": { "type": "string", "maxLength": 40 },
+        "createdAtMs": { "type": "number" },
+        "settledAt": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "phone",
+        "userName",
+        "stake",
+        "totalOdd",
+        "potentialPayout",
+        "payout",
+        "status",
+        "picks",
+        "matchIds",
+        "picksSummary",
+        "time",
+        "createdAtMs",
+        "settledAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/accounts/{phone}": {
+      "schema": { "$ref": "#/entities/AccountDoc" },
+      "description": "Phone-keyed player & admin accounts with hashed password and wallet balance."
+    },
+    "/accounts/{phone}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/TransactionDoc" },
+      "description": "Per-account financial & gameplay ledger."
+    },
+    "/accounts/{phone}/installments/{planId}": {
+      "schema": { "$ref": "#/entities/InstallmentDoc" },
+      "description": "Per-account weekly installment plans."
+    },
+    "/accounts/{phone}/tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SportsTicketDoc" },
+      "description": "Per-account sports betting ticket history."
+    },
+    "/referrals/{refId}": {
+      "schema": { "$ref": "#/entities/ReferralDoc" },
+      "description": "Referral relationships and cumulative 5% deposit bonus."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchDoc" },
+      "description": "Scheduled sports matches with Over/Under 2 balanced odds and lock control."
+    },
+    "/platform_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PlatformSettingsDoc" },
+      "description": "Global platform configuration."
+    },
+    "/payment_requests/{reqId}": {
+      "schema": { "$ref": "#/entities/PaymentRequestDoc" },
+      "description": "Deposit and withdrawal requests pending admin approval."
+    },
+    "/otp_requests/{otpId}": {
+      "schema": { "$ref": "#/entities/OtpRequestDoc" },
+      "description": "WhatsApp OTP code requests visible to admin for delivery."
+    },
+    "/match_bets/{betId}": {
+      "schema": { "$ref": "#/entities/MatchBetDoc" },
+      "description": "Unified pending and admin-settled match betting requests across all devices."
+    }
+  }
+}

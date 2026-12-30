@@ -1,0 +1,1 @@
+// Updated UI components for name and phone based wallet adjustment

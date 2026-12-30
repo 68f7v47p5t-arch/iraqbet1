@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>عراق بيت وكازينو - نسخة متكاملة بـ IndexedDB</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { cairo: ['Cairo', 'sans-serif'] },
+          colors: {
+            navy: { 950: '#0b1e36', 900: '#102a4c', 800: '#173a66', 700: '#214d85' },
+            gold: { 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706' },
+            neon: { green: '#22c55e', cyan: '#38bdf8', rose: '#ef4444' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    html, body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #0b1e36;
+      color: #f8fafc;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+    button, [role="button"], input, select, label { touch-action: manipulation; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .modal-backdrop.hidden { display: none !important; pointer-events: none !important; }
+    .modal-backdrop:not(.hidden) { display: flex !important; pointer-events: auto !important; }
+    svg, path, circle, polygon, text { pointer-events: none !important; }
+    canvas#crash-canvas { pointer-events: none !important; }
+
+    .glass { background: rgba(16, 42, 76, 0.96); border: 1px solid rgba(148, 197, 255, 0.16); }
+    .studio-frame {
+      background: linear-gradient(160deg, #133158 0%, #0b1e36 100%);
+      border: 1px solid rgba(148, 197, 255, 0.24);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.07), 0 14px 30px rgba(3, 12, 26, 0.45);
+    }
+    .game-card {
+      background: #133056;
+      border: 1px solid rgba(148, 197, 255, 0.22);
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .game-card:active { transform: scale(0.97); }
+    .game-card:hover { border-color: #38bdf8; }
+
+    .crash-v-shell { background: linear-gradient(180deg, #102a4c 0%, #09182c 100%); border: 1px solid rgba(148, 197, 255, 0.22); }
+    .crash-v-radar { background: radial-gradient(circle at 75% 50%, rgba(56, 189, 248, 0.18), rgba(11, 30, 54, 0.98) 72%); border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+    .crash-orange-btn { background: linear-gradient(180deg, #fb8c1a 0%, #ea580c 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 6px 16px rgba(234, 88, 12, 0.35); }
+    .crash-cash-btn { background: linear-gradient(180deg, #22c55e 0%, #15803d 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.32), 0 6px 16px rgba(21, 128, 61, 0.35); }
+    .crash-chip-btn { background: #173a66; border: 1px solid rgba(148, 197, 255, 0.25); color: #e2e8f0; }
+    .crash-chip-btn:hover { border-color: #38bdf8; color: #ffffff; }
+
+    .felt-table {
+      background: radial-gradient(circle at 50% 18%, rgba(16, 185, 129, 0.24), transparent 58%), radial-gradient(circle at 50% 100%, rgba(9, 24, 44, 0.92), rgba(6, 56, 44, 0.96) 72%);
+      border: 2px solid rgba(56, 189, 248, 0.35);
+      box-shadow: inset 0 0 44px rgba(0, 0, 0, 0.65);
+    }
+
+    .playing-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      color: #0f172a;
+      border-radius: 10px;
+      width: 58px;
+      height: 82px;
+      display: inline-flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 6px;
+      font-weight: 900;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.35);
+    }
+    .playing-card.red { color: #dc2626; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 md:pb-8">
+  <div id="toast-container" class="fixed top-4 inset-x-0 z-[100] flex flex-col items-center gap-2 pointer-events-none px-4"></div>
+
+  <!-- AUTH GATE -->
+  <section id="auth-gate" class="min-h-screen flex items-center justify-center px-4 py-10 bg-gradient-to-b from-[#0e294b] via-[#091a30] to-[#061120]">
+    <div class="w-full max-w-md rounded-3xl p-7 space-y-5 border border-sky-300/20 bg-[#0d2442]/95 shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
+      <div class="text-center space-y-2 pb-1 border-b border-white/10">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/10 border border-amber-300/30 text-gold-400 text-[11px] font-extrabold tracking-wide">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span>نسخة متكاملة بـ IndexedDB + Supabase</span>
+        </div>
+        <h1 class="text-2xl font-black text-white">عراق بيت وكازينو</h1>
+        <p class="text-xs text-slate-300">تسجيل آمن عبر رمز التحقق الرسمي</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 bg-navy-950/90 p-1.5 rounded-2xl border border-white/10 text-xs font-black">
+        <button type="button" id="auth-tab-register" data-action="auth-tab" data-tab="register" class="py-2.5 rounded-xl bg-gradient-to-b from-sky-400 to-sky-500 text-navy-950 shadow">تسجيل حساب جديد</button>
+        <button type="button" id="auth-tab-login" data-action="auth-tab" data-tab="login" class="py-2.5 rounded-xl text-slate-300 hover:text-white">تسجيل دخول</button>
+      </div>
+
+      <div id="auth-register-fields" class="space-y-3.5">
+        <div class="space-y-1.5">
+          <label class="text-xs text-slate-200 font-bold">الاسم الكامل</label>
+          <input id="auth-name" type="text" placeholder="الاسم الثلاثي أو الكامل" class="w-full bg-navy-950/90 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-sky-400 outline-none" />
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="text-xs text-slate-200 font-bold">رقم الهاتف</label>
+        <input id="auth-phone" type="tel" dir="ltr" placeholder="07701234567" class="w-full bg-navy-950/90 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:border-sky-400 outline-none" />
+      </div>
+
+      <div id="auth-password-wrap" class="space-y-1.5">
+        <label class="text-xs text-slate-200 font-bold">الرقم السري</label>
+        <input id="auth-password" type="password" dir="ltr" placeholder="أدخل الرقم السري (4 أحرف/أرقام على الأقل)" class="w-full bg-navy-950/90 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:border-sky-400 outline-none" />
+      </div>
+
+      <div id="auth-ref-wrap" class="space-y-1.5">
+        <label class="text-xs text-slate-200 font-bold">كود الإحالة (اختياري)</label>
+        <input id="auth-ref" type="text" placeholder="أدخل كود الإحالة إن وجد" class="w-full bg-navy-950/90 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:border-sky-400 outline-none" />
+      </div>
+
+      <button type="button" id="btn-send-otp" data-action="send-otp" class="w-full bg-gradient-to-b from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-navy-950 font-black text-sm py-3 rounded-xl flex items-center justify-center gap-2 shadow-lg">
+        <i class="fa-solid fa-paper-plane"></i>
+        <span id="otp-btn-label">إرسال كود</span>
+      </button>
+
+      <div id="otp-preview-box" class="hidden rounded-xl bg-sky-500/10 border border-sky-400/30 px-3.5 py-2 text-[11px] text-sky-200 flex items-center justify-between">
+        <span>تم ارسال كود الى واتساب <strong id="otp-preview-code" class="hidden">------</strong></span>
+        <span id="otp-countdown" class="font-mono text-amber-300">03:00</span>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="text-xs text-slate-200 font-bold">رمز التحقق</label>
+        <input id="auth-otp" type="text" inputmode="numeric" maxlength="6" placeholder="أدخل الكود المرسل" class="w-full bg-navy-950/90 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono text-center tracking-widest focus:border-sky-400 outline-none" />
+      </div>
+
+      <button type="button" data-action="verify-auth" class="w-full crash-orange-btn text-white font-black text-sm py-3 rounded-xl">
+        تأكيد الدخول
+      </button>
+    </div>
+  </section>
+
+  <!-- APP SHELL -->
+  <div id="app-shell" class="hidden flex-1 flex flex-col">
+    <header class="sticky top-0 z-30 bg-[#12335c] border-b border-sky-400/20 px-3 py-2.5 md:px-6 shadow-md">
+      <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button type="button" data-action="open-modal" data-modal="referral-modal" class="relative w-9 h-9 rounded-full bg-[#1e497a] border border-sky-300/30 text-sky-100 flex items-center justify-center" title="الحساب والدعوة">
+            <i class="fa-solid fa-user text-sm"></i>
+            <span class="absolute -top-1 -right-1 bg-rose-500 text-white text-[9px] font-black w-4 h-4 rounded-full flex items-center justify-center">5</span>
+          </button>
+          <button type="button" data-action="open-modal" data-modal="deposit-modal" class="w-9 h-9 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white flex items-center justify-center shadow" title="إيداع">
+            <i class="fa-solid fa-plus font-black"></i>
+          </button>
+          <button type="button" data-action="open-modal" data-modal="withdraw-modal" class="bg-[#1b406c] hover:bg-[#224f84] border border-sky-300/25 rounded-xl px-3 py-1.5 text-right">
+            <span id="hdr-balance" class="font-black text-xs md:text-sm text-white font-mono">0 IQD</span>
+          </button>
+        </div>
+
+        <button type="button" data-action="go-lobby" class="flex items-center gap-2">
+          <span class="text-xs px-1.5 py-0.5 rounded bg-navy-950/70 border border-white/15 font-bold text-slate-200">IQ</span>
+          <span class="font-black text-lg md:text-xl tracking-wide text-sky-400">IRAQ<span class="text-white">BET</span></span>
+        </button>
+      </div>
+    </header>
+
+    <div id="primary-nav" class="bg-[#0e2747] border-b border-sky-400/15 px-3 py-2 text-[11px]">
+      <div class="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <button type="button" data-action="nav-section" data-sec="lobby" id="nav-lobby" class="px-3.5 py-2 rounded-xl font-black bg-[#1e497a] border border-sky-400/40 text-white shrink-0 flex items-center gap-1.5">
+          <i class="fa-solid fa-gamepad"></i><span>جميع الألعاب</span>
+        </button>
+        <button type="button" data-action="filter-cat" data-cat="fav" id="cat-fav" class="px-3 py-2 rounded-xl font-bold bg-[#133056] text-slate-200 border border-white/10 shrink-0 flex items-center gap-1.5">
+          <i class="fa-regular fa-star"></i><span>المفضلة</span>
+        </button>
+        <button type="button" data-action="filter-cat" data-cat="demo" id="cat-demo" class="px-3 py-2 rounded-xl font-bold bg-[#133056] text-slate-200 border border-white/10 shrink-0 flex items-center gap-1.5">
+          <i class="fa-regular fa-circle-play"></i><span>الوضع التجريبي</span>
+        </button>
+        <button type="button" data-action="filter-cat" data-cat="slots" id="cat-slots" class="px-3 py-2 rounded-xl font-bold bg-[#133056] text-slate-200 border border-white/10 shrink-0 flex items-center gap-1.5">
+          <i class="fa-solid fa-clover"></i><span>سلوتات</span>
+        </button>
+        <button type="button" data-action="filter-cat" data-cat="cards" id="cat-cards" class="px-3 py-2 rounded-xl font-bold bg-[#133056] text-slate-200 border border-white/10 shrink-0 flex items-center gap-1.5">
+          <i class="fa-solid fa-spade"></i><span>ألعاب الورق</span>
+        </button>
+        <button type="button" data-action="nav-section" data-sec="matches" id="nav-matches" class="px-3 py-2 rounded-xl font-bold bg-[#133056] text-slate-200 border border-white/10 shrink-0">المباريات</button>
+        <button type="button" data-action="nav-section" data-sec="installments" id="nav-installments" class="px-3 py-2 rounded-xl font-bold bg-[#133056] text-slate-200 border border-white/10 shrink-0">الأقساط</button>
+        <button type="button" id="nav-admin-btn" data-action="nav-section" data-sec="admin" class="hidden px-3 py-2 rounded-xl font-black bg-amber-500/20 text-gold-400 border border-gold-400/40 shrink-0">الإدارة</button>
+      </div>
+    </div>
+
+    <div id="user-subbar" class="bg-[#0c223e] border-b border-white/5 px-3 py-1.5 text-[11px]">
+      <div class="max-w-7xl mx-auto flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="w-2 h-2 rounded-full bg-neon-green"></span>
+          <strong id="sub-user-name" class="text-white">-</strong>
+          <span id="sub-user-phone" class="bg-navy-800 text-sky-300 px-2 py-0.5 rounded font-mono">-</span>
+          <span id="sub-ref-code" class="bg-emerald-500/15 text-neon-green border border-emerald-500/30 px-2 py-0.5 rounded font-mono">-</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" data-action="toggle-mute" class="bg-navy-800 border border-white/15 text-slate-200 px-2 py-1 rounded-lg"><i id="hdr-mute-icon" class="fa-solid fa-volume-high"></i></button>
+          <button type="button" data-action="open-history" class="bg-navy-800 border border-white/15 text-slate-200 px-2 py-1 rounded-lg">السجل</button>
+          <button type="button" data-action="logout" class="bg-rose-500/20 border border-rose-400/30 text-rose-200 px-2 py-1 rounded-lg">خروج</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOBBY -->
+    <main id="lobby-view" class="flex-1 max-w-7xl w-full mx-auto px-3 md:px-6 pt-3 space-y-4">
+      <section class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4" id="games-grid">
+        <button type="button" data-action="open-game" data-game="crash" data-cat="demo" class="game-card rounded-xl overflow-hidden text-right flex flex-col">
+          <div class="relative h-28 bg-gradient-to-br from-amber-500/30 via-orange-600/25 to-navy-950 flex items-center justify-center">
+            <span class="absolute top-2 left-2 bg-navy-950/80 text-white text-[10px] font-black px-2 py-0.5 rounded">MAX X3000</span>
+            <span class="absolute top-2 right-2 bg-emerald-500 text-navy-950 text-[10px] font-black px-2 py-0.5 rounded">LIVE</span>
+            <i class="fa-solid fa-jet-fighter-up text-4xl text-gold-400"></i>
+          </div>
+          <div class="px-3 py-2 bg-[#163863] flex items-center justify-between text-xs">
+            <span class="text-amber-300 font-bold"><i class="fa-regular fa-star ml-1"></i>TOP</span>
+            <strong class="text-white font-black">Crash IQD</strong>
+          </div>
+        </button>
+
+        <button type="button" data-action="open-game" data-game="roulette" data-cat="fav" class="game-card rounded-xl overflow-hidden text-right flex flex-col">
+          <div class="relative h-28 bg-gradient-to-br from-rose-700/35 via-navy-900 to-emerald-900/35 flex items-center justify-center">
+            <span class="absolute top-2 left-2 bg-navy-950/80 text-white text-[10px] font-black px-2 py-0.5 rounded">MAX X35</span>
+            <i class="fa-solid fa-dharmachakra text-4xl text-gold-400"></i>
+          </div>
+          <div class="px-3 py-2 bg-[#163863] flex items-center justify-between text-xs">
+            <span class="text-amber-300 font-bold"><i class="fa-regular fa-star ml-1"></i>BEST</span>
+            <strong class="text-white font-black">الروليت</strong>
+          </div>
+        </button>
+
+        <button type="button" data-action="open-game" data-game="blackjack" data-cat="cards" class="game-card rounded-xl overflow-hidden text-right flex flex-col">
+          <div class="relative h-28 bg-gradient-to-br from-emerald-700/35 to-navy-950 flex items-center justify-center">
+            <span class="absolute top-2 left-2 bg-navy-950/80 text-white text-[10px] font-black px-2 py-0.5 rounded">3:2 PAYOUT</span>
+            <i class="fa-solid fa-spade text-4xl text-neon-green"></i>
+          </div>
+          <div class="px-3 py-2 bg-[#163863] flex items-center justify-between text-xs">
+            <span class="text-amber-300 font-bold"><i class="fa-regular fa-star ml-1"></i>BEST</span>
+            <strong class="text-white font-black">ورق 21</strong>
+          </div>
+        </button>
+
+        <button type="button" data-action="open-game" data-game="mines" data-cat="fav" class="game-card rounded-xl overflow-hidden text-right flex flex-col">
+          <div class="relative h-28 bg-gradient-to-br from-cyan-600/30 to-navy-950 flex items-center justify-center">
+            <span class="absolute top-2 left-2 bg-navy-950/80 text-white text-[10px] font-black px-2 py-0.5 rounded">5x5 GRID</span>
+            <i class="fa-solid fa-gem text-4xl text-cyan-300"></i>
+          </div>
+          <div class="px-3 py-2 bg-[#163863] flex items-center justify-between text-xs">
+            <span class="text-amber-300 font-bold"><i class="fa-regular fa-star ml-1"></i>BEST</span>
+            <strong class="text-white font-black">الألغام</strong>
+          </div>
+        </button>
+
+        <button type="button" data-action="open-game" data-game="dice" data-cat="demo" class="game-card rounded-xl overflow-hidden text-right flex flex-col">
+          <div class="relative h-28 bg-gradient-to-br from-purple-700/30 to-navy-950 flex items-center justify-center">
+            <span class="absolute top-2 left-2 bg-navy-950/80 text-white text-[10px] font-black px-2 py-0.5 rounded">MAX X98</span>
+            <i class="fa-solid fa-dice-d20 text-4xl text-purple-300"></i>
+          </div>
+          <div class="px-3 py-2 bg-[#163863] flex items-center justify-between text-xs">
+            <span class="text-amber-300 font-bold"><i class="fa-regular fa-star ml-1"></i>BEST</span>
+            <strong class="text-white font-black">النرد</strong>
+          </div>
+        </button>
+
+        <button type="button" data-action="open-game" data-game="slots" data-cat="slots" class="game-card rounded-xl overflow-hidden text-right flex flex-col">
+          <div class="relative h-28 bg-gradient-to-br from-yellow-600/30 to-navy-950 flex items-center justify-center">
+            <span class="absolute top-2 left-2 bg-navy-950/80 text-white text-[10px] font-black px-2 py-0.5 rounded">MAX X5000</span>
+            <i class="fa-solid fa-coins text-4xl text-gold-400"></i>
+          </div>
+          <div class="px-3 py-2 bg-[#163863] flex items-center justify-between text-xs">
+            <span class="text-amber-300 font-bold"><i class="fa-regular fa-star ml-1"></i>BEST</span>
+            <strong class="text-white font-black">السلوتس</strong>
+          </div>
+        </button>
+
+        <button type="button" data-action="open-game" data-game="baccarat" data-cat="cards" class="game-card rounded-xl overflow-hidden text-right flex flex-col">
+          <div class="relative h-28 bg-gradient-to-br from-sky-700/30 to-navy-950 flex items-center justify-center">
+            <span class="absolute top-2 left-2 bg-navy-950/80 text-white text-[10px] font-black px-2 py-0.5 rounded">TABLE VIP</span>
+            <i class="fa-solid fa-chess-king text-4xl text-sky-300"></i>
+          </div>
+          <div class="px-3 py-2 bg-[#163863] flex items-center justify-between text-xs">
+            <span class="text-amber-300 font-bold"><i class="fa-regular fa-star ml-1"></i>BEST</span>
+            <strong class="text-white font-black">الباكارات</strong>
+          </div>
+        </button>
+
+        <button type="button" data-action="open-game" data-game="hilo" data-cat="cards" class="game-card rounded-xl overflow-hidden text-right flex flex-col">
+          <div class="relative h-28 bg-gradient-to-br from-orange-700/30 to-navy-950 flex items-center justify-center">
+            <span class="absolute top-2 left-2 bg-navy-950/80 text-white text-[10px] font-black px-2 py-0.5 rounded">HI-LO</span>
+            <i class="fa-solid fa-layer-group text-4xl text-orange-300"></i>
+          </div>
+          <div class="px-3 py-2 bg-[#163863] flex items-center justify-between text-xs">
+            <span class="text-amber-300 font-bold"><i class="fa-regular fa-star ml-1"></i>BEST</span>
+            <strong class="text-white font-black">أعلى / أدنى</strong>
+          </div>
+        </button>
+      </section>
+    </main>
+
+    <!-- MATCHES -->
+    <section id="matches-view" class="hidden flex-1 max-w-7xl w-full mx-auto px-3 md:px-6 pt-4 space-y-3">
+      <div class="studio-frame rounded-2xl p-4 flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h2 class="font-black text-base text-white">المباريات المباشرة</h2>
+          <p class="text-xs text-slate-300">مواجهات رياضية فورية بالدينار العراقي مع تسوية دقيقة</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <select id="matches-stake" class="bg-navy-950 border border-white/15 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none">
+            <option value="2000">2,000 IQD</option>
+            <option value="5000" selected>5,000 IQD</option>
+            <option value="10000">10,000 IQD</option>
+            <option value="25000">25,000 IQD</option>
+          </select>
+          <button type="button" data-action="go-lobby" class="bg-navy-950 border border-sky-400/30 text-sky-300 text-xs font-bold px-3 py-2 rounded-xl">رجوع</button>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar text-xs">
+        <button type="button" data-action="filter-matches" data-league="all" class="match-filter-btn px-3 py-1.5 rounded-xl bg-sky-500 text-navy-950 font-black shrink-0">الكل</button>
+        <button type="button" data-action="filter-matches" data-league="iraq" class="match-filter-btn px-3 py-1.5 rounded-xl bg-navy-800 text-slate-200 border border-white/10 font-bold shrink-0">دوري نجوم العراق</button>
+        <button type="button" data-action="filter-matches" data-league="euro" class="match-filter-btn px-3 py-1.5 rounded-xl bg-navy-800 text-slate-200 border border-white/10 font-bold shrink-0">الدوريات الأوروبية</button>
+      </div>
+      <div id="matches-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- INSTALLMENTS -->
+    <section id="installments-view" class="hidden flex-1 max-w-7xl w-full mx-auto px-3 md:px-6 pt-4 space-y-4">
+      <div class="studio-frame rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h2 class="font-black text-lg text-white">الأقساط والخطة الأسبوعية</h2>
+            <p class="text-xs text-slate-300">خطة حجز أسبوعية بعائد ثابت 20% تُستحق بعد 7 أيام</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-neon-green text-xs font-black">20% / 7 أيام</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="glass rounded-xl p-3 space-y-1">
+            <label class="text-xs text-slate-300 font-bold">مبلغ الحجز (د.ع)</label>
+            <input id="inst-principal" type="number" min="5000" step="1000" value="10000" class="w-full bg-navy-950 border border-white/15 rounded-xl px-3 py-2 text-sm text-white font-mono outline-none" />
+          </div>
+          <div class="glass rounded-xl p-3 flex flex-col justify-between">
+            <span class="text-xs text-slate-300">العائد المتوقع (20%)</span>
+            <strong id="inst-preview-profit" class="text-base font-black text-neon-green font-mono">2,000 IQD</strong>
+          </div>
+          <div class="glass rounded-xl p-3 flex flex-col justify-between">
+            <span class="text-xs text-slate-300">المجموع المستحق بعد 7 أيام</span>
+            <strong id="inst-preview-total" class="text-base font-black text-gold-400 font-mono">12,000 IQD</strong>
+          </div>
+        </div>
+
+        <button type="button" data-action="create-installment" class="crash-orange-btn text-white font-black text-sm px-5 py-2.5 rounded-xl">
+          تفعيل خطة الأقساط الأسبوعية
+        </button>
+      </div>
+      <div id="installments-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- GAME STAGE -->
+    <section id="game-stage" class="hidden flex-1 max-w-7xl w-full mx-auto px-3 md:px-6 pt-4 space-y-4">
+      <div class="studio-frame rounded-2xl px-4 py-3 flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-3">
+          <button type="button" data-action="go-lobby" class="bg-navy-950 hover:bg-navy-800 border border-sky-400/40 text-sky-300 font-black text-xs px-3 py-2 rounded-xl flex items-center gap-1.5">
+            <i class="fa-solid fa-arrow-right"></i>
+            <span>رجوع</span>
+          </button>
+          <div>
+            <h2 id="stage-title" class="font-black text-sm md:text-base text-white">اللعبة</h2>
+            <span id="stage-subtitle" class="text-[11px] text-slate-300">غرفة لعب مباشرة</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="bg-navy-950 border border-neon-green/35 px-3 py-1.5 rounded-xl font-black text-neon-green" id="stage-balance">0 IQD</span>
+          <span class="bg-navy-950 border border-sky-400/35 px-3 py-1.5 rounded-xl font-bold text-sky-200" id="stage-phase">مباشر</span>
+        </div>
+      </div>
+      <div id="stage-body" class="space-y-4"></div>
+    </section>
+
+    <!-- ADMIN -->
+    <section id="admin-panel" class="hidden flex-1 max-w-7xl w-full mx-auto px-3 md:px-6 pt-4 space-y-4">
+      <div class="studio-frame rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h2 class="font-black text-lg text-gold-400">لوحة الإدارة الحصرية</h2>
+            <p class="text-xs text-slate-300">إدارة الحسابات، الأرصدة، السحوبات، والأقساط</p>
+          </div>
+          <button type="button" data-action="go-lobby" class="bg-navy-950 border border-white/15 text-slate-200 text-xs font-bold px-3 py-2 rounded-xl">العودة للردهة</button>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
+          <div class="glass rounded-xl p-3"><div class="text-[11px] text-slate-300">عدد الحسابات</div><div id="adm-users-count" class="text-xl font-black text-white font-mono">0</div></div>
+          <div class="glass rounded-xl p-3"><div class="text-[11px] text-slate-300">إجمالي الأرصدة</div><div id="adm-total-balance" class="text-xl font-black text-neon-green font-mono">0</div></div>
+          <div class="glass rounded-xl p-3"><div class="text-[11px] text-slate-300">خطط الأقساط</div><div id="adm-plans-count" class="text-xl font-black text-gold-400 font-mono">0</div></div>
+          <div class="glass rounded-xl p-3"><div class="text-[11px] text-slate-300">العمليات المالية</div><div id="adm-tx-count" class="text-xl font-black text-sky-300 font-mono">0</div></div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <input id="adm-target-phone" type="text" placeholder="رقم الحساب المستهدف" class="bg-navy-950 border border-white/15 rounded-xl px-3 py-2 text-sm text-white font-mono outline-none" />
+          <input id="adm-adjust-amount" type="number" placeholder="مبلغ التعديل (د.ع)" class="bg-navy-950 border border-white/15 rounded-xl px-3 py-2 text-sm text-white font-mono outline-none" />
+          <button type="button" data-action="admin-adjust-balance" class="bg-emerald-500 hover:bg-emerald-400 text-navy-950 font-black text-sm rounded-xl py-2">تحديث الرصيد</button>
+        </div>
+        <div id="adm-users-list" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+    <footer class="fixed bottom-0 inset-x-0 z-30 bg-[#12335c] border-t border-sky-400/20 px-2 py-1.5 text-[10px]">
+      <div class="max-w-7xl mx-auto grid grid-cols-5 gap-1 text-center font-bold">
+        <button type="button" data-action="nav-section" data-sec="matches" class="py-1.5 rounded-xl text-slate-200 hover:bg-white/10 flex flex-col items-center gap-0.5"><i class="fa-solid fa-trophy text-sm"></i><span>الرياضة</span></button>
+        <button type="button" data-action="nav-section" data-sec="lobby" class="py-1.5 rounded-xl text-sky-300 bg-white/10 flex flex-col items-center gap-0.5"><i class="fa-solid fa-dharmachakra text-sm"></i><span>كازينو</span></button>
+        <button type="button" data-action="nav-section" data-sec="installments" class="py-1.5 rounded-xl relative text-slate-200 hover:bg-white/10 flex flex-col items-center gap-0.5">
+          <span class="w-9 h-9 -mt-5 rounded-full bg-sky-500 text-navy-950 flex items-center justify-center shadow-lg border-2 border-[#12335c]"><i class="fa-solid fa-ticket text-sm"></i></span>
+          <span>الأقساط</span>
+        </button>
+        <button type="button" data-action="open-modal" data-modal="deposit-modal" class="py-1.5 rounded-xl text-emerald-300 hover:bg-white/10 flex flex-col items-center gap-0.5"><i class="fa-solid fa-circle-dollar-to-slot text-sm"></i><span>إيداع</span></button>
+        <button type="button" data-action="open-modal" data-modal="referral-modal" class="py-1.5 rounded-xl text-slate-200 hover:bg-white/10 flex flex-col items-center gap-0.5"><i class="fa-solid fa-bars text-sm"></i><span>القائمة</span></button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MODALS -->
+  <div id="recovery-modal" class="modal-backdrop hidden fixed inset-0 z-50 bg-black/75 items-center justify-center p-4">
+    <div class="glass w-full max-w-md rounded-2xl p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 class="font-black text-base text-white">استعادة الحساب وإعادة تعيين الرمز</h3>
+        <button type="button" data-action="close-modal" data-modal="recovery-modal" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="space-y-1.5">
+        <label class="text-xs text-slate-200 font-bold">رقم الهاتف المسجل</label>
+        <input id="rec-phone" type="tel" dir="ltr" placeholder="07701234567" class="w-full bg-navy-950 border border-white/15 rounded-xl px-3 py-2 text-sm text-white font-mono outline-none" />
+      </div>
+      <div class="flex gap-2">
+        <button type="button" data-action="rec-request-otp" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-navy-950 font-black text-xs py-2.5 rounded-xl">إرسال كود الاستعادة</button>
+      </div>
+      <div id="rec-status" class="text-[11px] text-sky-300"></div>
+      <div class="space-y-1.5">
+        <label class="text-xs text-slate-200 font-bold">رمز التحقق</label>
+        <input id="rec-code" type="text" inputmode="numeric" maxlength="6" placeholder="أدخل الكود" class="w-full bg-navy-950 border border-white/15 rounded-xl px-3 py-2 text-sm text-white font-mono text-center tracking-widest outline-none" />
+      </div>
+      <div class="space-y-1.5">
+        <label class="text-xs text-slate-200 font-bold">الرقم السري الجديد</label>
+        <input id="rec-new-pass" type="password" dir="ltr" placeholder="4 رموز على الأقل" class="w-full bg-navy-950 border border-white/15 rounded-xl px-3 py-2 text-sm text-white font-mono outline-none" />
+      </div>
+      <button type="button" data-action="rec-reset-password" class="w-full crash-orange-btn text-white font-black text-sm py-2.5 rounded-xl">تأكيد إعادة التعيين</button>
+    </div>
+  </div>
+
+  <div id="deposit-modal" class="modal-backdrop hidden fixed inset-0 z-50 bg-black/75 items-center justify-center p-4">
+    <div class="glass w-full max-w-md rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between"><h3 class="font-black text-base text-white">شحن الرصيد (IQD)</h3><button type="button" data-action="close-modal" data-modal="deposit-modal" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+      <div class="grid grid-cols-2 gap-2 text-xs font-black">
+        <button type="button" data-action="select-carrier" data-carrier="Asiacell" id="carrier-asiacell" class="py-2.5 rounded-xl bg-rose-600 text-white">آسياسيل</button>
+        <button type="button" data-action="select-carrier" data-carrier="Zain Iraq" id="carrier-zain" class="py-2.5 rounded-xl bg-navy-950 text-slate-300 border border-white/10">زين العراق</button>
+      </div>
+      <input id="deposit-voucher" type="text" placeholder="رقم الكرت (مثال: 98765432101234)" class="w-full bg-navy-950 border border-white/15 rounded-xl px-3 py-2 text-sm text-white font-mono outline-none" />
+      <input id="deposit-amount" type="number" min="1000" step="1000" value="10000" class="w-full bg-navy-950 border border-white/15 rounded-xl px-3 py-2 text-sm text-white font-mono outline-none" />
+      <button type="button" data-action="submit-deposit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-navy-950 font-black text-sm py-2.5 rounded-xl">تأكيد الشحن</button>
+    </div>
+  </div>
+
+  <div id="withdraw-modal" class="modal-backdrop hidden fixed inset-0 z-50 bg-black/75 items-center justify-center p-4">
+    <div class="glass w-full max-w-md rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between"><h3 class="font-black text-base text-white">سحب الأرباح (عمولة 5%)</h3><button type="button" data-action="close-modal" data-modal="withdraw-modal" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+      <input id="withdraw-dest" type="text" placeholder="رقم المحفظة أو الهاتف المستلم" class="w-full bg-navy-950 border border-white/15 rounded-xl px-3 py-2 text-sm text-white font-mono outline-none" />
+      <input id="withdraw-amount" type="number" min="5000" step="1000" value="10000" class="w-full bg-navy-950 border border-white/15 rounded-xl px-3 py-2 text-sm text-white font-mono outline-none" />
+      <button type="button" data-action="submit-withdraw" class="w-full crash-orange-btn text-white font-black text-sm py-2.5 rounded-xl">تنفيذ السحب</button>
+    </div>
+  </div>
+
+  <div id="referral-modal" class="modal-backdrop hidden fixed inset-0 z-50 bg-black/75 items-center justify-center p-4">
+    <div class="glass w-full max-w-md rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between"><h3 class="font-black text-base text-white">الحساب والإحالة</h3><button type="button" data-action="close-modal" data-modal="referral-modal" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+      <div class="bg-navy-950 rounded-xl p-3 space-y-1 text-xs">
+        <div class="text-slate-400">كود الإحالة الخاص بك</div>
+        <div id="modal-ref-code" class="text-lg font-black text-neon-green font-mono">-</div>
+        <div class="text-slate-400">عدد المدعوين: <strong id="modal-ref-count" class="text-white">0</strong></div>
+      </div>
+      <button type="button" data-action="copy-ref" class="w-full bg-sky-500 hover:bg-sky-400 text-navy-950 font-black text-sm py-2.5 rounded-xl">نسخ كود الإحالة</button>
+    </div>
+  </div>
+
+  <div id="history-modal" class="modal-backdrop hidden fixed inset-0 z-50 bg-black/75 items-center justify-center p-4">
+    <div class="glass w-full max-w-lg rounded-2xl p-5 space-y-3 max-h-[82vh] flex flex-col">
+      <div class="flex items-center justify-between"><h3 class="font-black text-base text-white">سجل العمليات</h3><button type="button" data-action="close-modal" data-modal="history-modal" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+      <div id="history-list" class="overflow-y-auto space-y-2 text-xs flex-1"></div>
+    </div>
+  </div>
+
+  <script>
+    const DB_NAME = 'IraqBetCasinoDB_2026_Full';
+    const DB_VERSION = 2;
+    const WEEKLY_PLAN_RATE = 0.2;
+    const WEEKLY_PLAN_MS = 7 * 24 * 60 * 60 * 1000;
+    const MIN_WITHDRAW = 5000;
+    const WITHDRAW_FEE_RATE = 0.05;
+
+    const ADMIN_PHONE = '1234';
+    const ADMIN_OTP = '1234';
+
+    const TELEGRAM_OTP_CONFIG = {
+      enabled: true,
+      botToken: '9131439297:AAGlFfkPOHQ47RxsyMVD-TxT0oSMPuvbmK4',
+      chatId: '7212481637',
+      proxyUrl: ''
+    };
+
+    function buildWhatsAppOtpUrl(phone, code) {
+      const digits = String(phone || '').replace(/\D+/g, '');
+      const intl = digits.startsWith('0') ? '964' + digits.slice(1) : digits;
+      const text = `رمز التحقق الخاص بك في عراق بيت وكازينو هو: ${code}`;
+      return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`;
+    }
+
+    async function sendTelegramOtpAlert(phone, name, code, channel = 'whatsapp') {
+      const waUrl = buildWhatsAppOtpUrl(phone, code);
+      const payloadText =
+        `📩 طلب كود تحقق (${channel.toUpperCase()})\n` +
+        `👤 الاسم: ${name || 'مستخدم'}\n` +
+        `📱 الرقم: ${phone}\n` +
+        `🔑 الكود: ${code}\n` +
+        `💬 إرسال عبر واتساب: ${waUrl}`;
+
+      if (!TELEGRAM_OTP_CONFIG.enabled) return { sent: false, reason: 'disabled' };
+      try {
+        if (TELEGRAM_OTP_CONFIG.proxyUrl) {
+          const res = await fetch(TELEGRAM_OTP_CONFIG.proxyUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone, name, code, channel, waUrl, text: payloadText })
+          });
+          return { sent: res.ok };
+        }
+        if (!TELEGRAM_OTP_CONFIG.botToken || !TELEGRAM_OTP_CONFIG.chatId) {
+          return { sent: false, reason: 'missing_credentials' };
+        }
+        const endpoint = `https://api.telegram.org/bot${TELEGRAM_OTP_CONFIG.botToken}/sendMessage`;
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: TELEGRAM_OTP_CONFIG.chatId,
+            text: payloadText,
+            disable_web_page_preview: true
+          })
+        });
+        return { sent: res.ok };
+      } catch (_) {
+        return { sent: false, reason: 'network_error' };
+      }
+    }
+
+    window.addEventListener('error', (ev) => { console.warn('App guard caught error:', ev.message || ev); });
+    window.addEventListener('unhandledrejection', (ev) => { console.warn('App guard caught rejection:', ev.reason || ev); });
+
+    const SMART_SECURITY = { maxLoginAttempts: 5, lockoutMs: 5 * 60 * 1000, loginAttempts: {} };
+    function getLoginLockRemaining(phone) {
+      const rec = SMART_SECURITY.loginAttempts[phone];
+      if (!rec || !rec.lockedUntil) return 0;
+      return Math.max(0, rec.lockedUntil - Date.now());
+    }
+    function recordFailedLogin(phone) {
+      const rec = SMART_SECURITY.loginAttempts[phone] || { count: 0, lockedUntil: 0 };
+      rec.count += 1;
+      if (rec.count >= SMART_SECURITY.maxLoginAttempts) { rec.lockedUntil = Date.now() + SMART_SECURITY.lockoutMs; rec.count = 0; }
+      SMART_SECURITY.loginAttempts[phone] = rec;
+    }
+    function clearFailedLogin(phone) { delete SMART_SECURITY.loginAttempts[phone]; }
+
+    const state = {
+      db: null, sessionPhone: null, authTab: 'register', carrier: 'Asiacell', muted: false,
+      otpChallenge: null, otpTimerId: null, activeGame: null, matchLeague: 'all',
+      crash: { phase: 'waiting', timer: 3, mult: 1.0, bet: 300, placedBet: 0, cashedOut: false, autoCashout: 2.0, targetCrash: 2.5, rafId: null, history: [1.42, 2.85, 1.18, 4.10] },
+      mines: { active: false, bet: 1000, grid: [], revealed: [], mult: 1.0 }
+    };
+
+    function fmtIQD(n) { return Math.floor(Number(n) || 0).toLocaleString('en-US') + ' IQD'; }
+    function normalizePhone(raw) {
+      const digits = String(raw || '').replace(/\D+/g, '');
+      if (digits === ADMIN_PHONE) return ADMIN_PHONE;
+      if (digits.startsWith('964') && digits.length >= 12) return '0' + digits.slice(3);
+      return digits;
+    }
+    function isValidIraqiPhone(phone) { return phone === ADMIN_PHONE || /^07[5789]\d{8}$/.test(phone); }
+    function isAdminSession(account) { return Boolean(account && account.phone === ADMIN_PHONE && account.role === 'admin'); }
+
+    function toast(msg, type = 'info') {
+      const wrap = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'error' ? 'bg-rose-600 text-white' : type === 'success' ? 'bg-emerald-500 text-navy-950' : 'bg-navy-800 text-white border border-sky-400/30';
+      el.className = `${colors} px-4 py-2.5 rounded-xl text-xs font-black shadow-lg`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    const sfx = {
+      ctx: null,
+      ensure() { if (state.muted) return null; if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return this.ctx; },
+      tone(freq, dur = 0.08, type = 'sine') { const ctx = this.ensure(); if (!ctx) return; try { const osc = ctx.createOscillator(); const g = ctx.createGain(); osc.type = type; osc.frequency.value = freq; g.gain.value = 0.04; osc.connect(g); g.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + dur); } catch (_) {} },
+      click() { this.tone(520, 0.05, 'triangle'); }, win() { this.tone(780, 0.14, 'sine'); }, lose() { this.tone(210, 0.18, 'sawtooth'); }
+    };
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          ['users', 'wallets', 'installments', 'transactions', 'referrals', 'sessions', 'otp_logs', 'auth_resets'].forEach((name) => {
+            if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: 'id' });
+          });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    function idbPut(store, value) { return new Promise((resolve, reject) => { const tx = state.db.transaction(store, 'readwrite'); tx.objectStore(store).put(value); tx.oncomplete = () => resolve(value); tx.onerror = () => reject(tx.error); }); }
+    function idbGet(store, id) { return new Promise((resolve, reject) => { const tx = state.db.transaction(store, 'readonly'); const req = tx.objectStore(store).get(id); req.onsuccess = () => resolve(req.result || null); req.onerror = () => reject(req.error); }); }
+    function idbGetAll(store) { return new Promise((resolve, reject) => { const tx = state.db.transaction(store, 'readonly'); const req = tx.objectStore(store).getAll(); req.onsuccess = () => resolve(req.result || []); req.onerror = () => reject(req.error); }); }
+
+    async function hashPassword(password) {
+      const raw = String(password || '');
+      if (window.crypto && window.crypto.subtle) {
+        const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      return 'plain_' + raw;
+    }
+
+    async function ensureAdminAccount() {
+      const existing = await idbGet('users', ADMIN_PHONE);
+      const adminHash = await hashPassword(ADMIN_OTP);
+      if (!existing) {
+        await idbPut('users', { id: ADMIN_PHONE, phone: ADMIN_PHONE, name: 'الإدارة', role: 'admin', passwordHash: adminHash, refCode: 'ADM1234', createdAt: Date.now() });
+        await idbPut('wallets', { id: ADMIN_PHONE, balance: 2500000 });
+      } else if (!existing.passwordHash) {
+        existing.passwordHash = adminHash;
+        await idbPut('users', existing);
+      }
+    }
+
+    const CLOUD_SYNC = {
+      enabled: true,
+      url: 'https://evizpmxmtgkrhsyugbwr.supabase.co/rest/v1/accounts',
+      anonKey: 'ضع_مفتاح_ANON_أو_PUBLISHABLE_هنا'
+    };
+
+    function cloudHeaders() {
+      return {
+        'Content-Type': 'application/json',
+        apikey: CLOUD_SYNC.anonKey,
+        Authorization: `Bearer ${CLOUD_SYNC.anonKey}`
+      };
+    }
+
+    async function cloudPushSnapshot(phone, snap) {
+      if (!CLOUD_SYNC.enabled || !CLOUD_SYNC.anonKey || CLOUD_SYNC.anonKey.startsWith('ضع_')) return false;
+      if (!snap?.user?.passwordHash) return false;
+      const res = await fetch(`${CLOUD_SYNC.url}?on_conflict=phone`, {
+        method: 'POST',
+        headers: { ...cloudHeaders(), Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify([{
+          phone,
+          password_hash: snap.user.passwordHash,
+          updated_at: snap.updatedAt || Date.now(),
+          snapshot: snap
+        }])
+      });
+      return res.ok;
+    }
+
+    async function cloudPullSnapshot(phone) {
+      if (!CLOUD_SYNC.enabled || !CLOUD_SYNC.anonKey || CLOUD_SYNC.anonKey.startsWith('ضع_')) return null;
+      const endpoint = `${CLOUD_SYNC.url}?phone=eq.${encodeURIComponent(phone)}&select=password_hash,updated_at,snapshot`;
+      const res = await fetch(endpoint, { headers: cloudHeaders() });
+      if (!res.ok) return null;
+      const rows = await res.json();
+      return rows?.[0] || null;
+    }
+
+    function mergeById(localArr = [], cloudArr = []) {
+      const map = new Map();
+      for (const item of localArr) if (item?.id) map.set(item.id, item);
+      for (const item of cloudArr) if (item?.id) map.set(item.id, item);
+      return Array.from(map.values());
+    }
+
+    const SYNC_STORAGE_KEY = 'IraqBet_SmartCloud_v1';
+    function readCloudRegistry() {
+      try { const raw = localStorage.getItem(SYNC_STORAGE_KEY); return raw ? JSON.parse(raw) : {}; } catch (_) { return {}; }
+    }
+    function writeCloudRegistry(registry) {
+      try { localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify(registry)); } catch (_) {}
+    }
+
+    async function buildUserSnapshot(phone) {
+      const [user, wallet, plans, txs, refs] = await Promise.all([
+        idbGet('users', phone), getWallet(phone), idbGetAll('installments'), idbGetAll('transactions'), idbGetAll('referrals')
+      ]);
+      if (!user) return null;
+      return {
+        phone, updatedAt: Date.now(), user,
+        wallet: wallet || { id: phone, balance: 0 },
+        installments: plans.filter(p => p.phone === phone),
+        transactions: txs.filter(t => t.phone === phone),
+        referrals: refs.filter(r => r.inviteePhone === phone || r.inviterCode === user.refCode)
+      };
+    }
+
+    async function smartAutoSaveUser(phone) {
+      if (!phone || !state.db) return;
+      const snap = await buildUserSnapshot(phone);
+      if (!snap) return;
+      const reg = readCloudRegistry();
+      if (!reg[phone] || (snap.updatedAt >= (reg[phone].updatedAt || 0))) { reg[phone] = snap; writeCloudRegistry(reg); }
+      cloudPushSnapshot(phone, snap).catch(() => {});
+    }
+
+    async function smartRestoreUserIfNeeded(phone, passwordHash) {
+      const localUser = await idbGet('users', phone);
+      const remote = await cloudPullSnapshot(phone).catch(() => null);
+      const cloudSnap = remote?.snapshot || readCloudRegistry()[phone] || null;
+      if (!cloudSnap || !cloudSnap.user) return localUser;
+      if (passwordHash && cloudSnap.user.passwordHash && cloudSnap.user.passwordHash !== passwordHash) return localUser;
+
+      const localWallet = await getWallet(phone);
+      const allPlans = await idbGetAll('installments');
+      const allTx = await idbGetAll('transactions');
+      const allRefs = await idbGetAll('referrals');
+
+      const localUpdated = localUser?.updatedAt || localUser?.createdAt || 0;
+      const cloudUpdated = remote?.updated_at || cloudSnap.updatedAt || 0;
+      const winnerUser = cloudUpdated >= localUpdated ? cloudSnap.user : (localUser || cloudSnap.user);
+      const winnerBalance = cloudUpdated >= localUpdated
+        ? (cloudSnap.wallet?.balance ?? localWallet.balance ?? 0)
+        : (localWallet.balance ?? cloudSnap.wallet?.balance ?? 0);
+
+      await idbPut('users', { ...winnerUser, id: phone, phone });
+      await idbPut('wallets', { id: phone, balance: Math.max(0, Math.floor(Number(winnerBalance) || 0)) });
+      for (const p of mergeById(allPlans.filter(x => x.phone === phone), cloudSnap.installments)) await idbPut('installments', { ...p, phone });
+      for (const t of mergeById(allTx.filter(x => x.phone === phone), cloudSnap.transactions)) await idbPut('transactions', { ...t, phone });
+      for (const r of mergeById(allRefs, cloudSnap.referrals)) await idbPut('referrals', r);
+      return await idbGet('users', phone);
+    }
+
+    async function getWallet(phone) { return (await idbGet('wallets', phone)) || { id: phone, balance: 0 }; }
+    async function setWalletBalance(phone, balance) { const res = await idbPut('wallets', { id: phone, balance: Math.max(0, Math.floor(Number(balance) || 0)) }); await smartAutoSaveUser(phone); return res; }
+    async function recordTx(phone, type, amount, note) { const item = { id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, phone, type, amount: Math.floor(Number(amount) || 0), note, createdAt: Date.now() }; await idbPut('transactions', item); await smartAutoSaveUser(phone); return item; }
+
+    function applySmartUILayout() {
+      document.documentElement.setAttribute('dir', 'rtl');
+      document.documentElement.setAttribute('lang', 'ar');
+      document.querySelectorAll('.modal-backdrop').forEach((m) => { m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); });
+    }
+
+    async function sendOTP() {
+      sfx.click();
+      const phone = normalizePhone(document.getElementById('auth-phone').value);
+      if (!isValidIraqiPhone(phone)) { toast('أدخل رقم هاتف عراقي صحيح (077/078/075/079)', 'error'); return; }
+      const code = phone === ADMIN_PHONE ? ADMIN_OTP : String(Math.floor(100000 + Math.random() * 900000));
+      const expiresAt = Date.now() + 180000;
+      state.otpChallenge = { phone, code, expiresAt, attempts: 0 };
+      await idbPut('otp_logs', { id: `otp_${Date.now()}`, phone, expiresAt, createdAt: Date.now() });
+      const nameForTg = String(document.getElementById('auth-name')?.value || '').trim();
+      if (phone !== ADMIN_PHONE) await sendTelegramOtpAlert(phone, nameForTg, code, 'whatsapp');
+      document.getElementById('otp-preview-box').classList.remove('hidden');
+      if (phone === ADMIN_PHONE) document.getElementById('auth-otp').value = ADMIN_OTP;
+      if (state.otpTimerId) clearInterval(state.otpTimerId);
+      const tick = () => {
+        if (!state.otpChallenge) return;
+        const rem = Math.max(0, Math.floor((state.otpChallenge.expiresAt - Date.now()) / 1000));
+        document.getElementById('otp-countdown').textContent = `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
+        const btn = document.getElementById('btn-send-otp'); const lbl = document.getElementById('otp-btn-label');
+        if (rem > 0) { btn.disabled = true; btn.classList.add('opacity-60'); lbl.textContent = `إعادة الإرسال (${rem}s)`; }
+        else { btn.disabled = false; btn.classList.remove('opacity-60'); lbl.textContent = 'إرسال كود'; clearInterval(state.otpTimerId); }
+      };
+      tick(); state.otpTimerId = setInterval(tick, 1000);
+      toast('تم ارسال كود الى واتساب', 'success');
+    }
+
+    async function verifyAuth() {
+      sfx.click();
+      await ensureAdminAccount();
+      const phone = normalizePhone(document.getElementById('auth-phone').value);
+      const password = String(document.getElementById('auth-password')?.value || '').trim();
+      const otpInput = String(document.getElementById('auth-otp').value || '').trim();
+      const nameInput = String(document.getElementById('auth-name').value || '').trim();
+      const refInput = String(document.getElementById('auth-ref').value || '').trim().toUpperCase();
+
+      if (!isValidIraqiPhone(phone)) { toast('رقم الهاتف غير صالح', 'error'); return; }
+      if (password.length < 4) { toast('أدخل رقماً سرياً من 4 رموز على الأقل', 'error'); return; }
+
+      const passwordHash = await hashPassword(password);
+      const existingUser = await smartRestoreUserIfNeeded(phone, passwordHash);
+
+      if (state.authTab === 'login' || (existingUser && existingUser.passwordHash)) {
+        if (!existingUser) { toast('هذا الرقم غير مسجل في قاعدة البيانات', 'error'); return; }
+        const lockRem = getLoginLockRemaining(phone);
+        if (lockRem > 0) { toast(`تم إيقاف المحاولات مؤقتاً (${Math.ceil(lockRem / 1000)} ثانية)`, 'error'); return; }
+        if (!existingUser.passwordHash || existingUser.passwordHash !== passwordHash) { recordFailedLogin(phone); toast('الرقم السري غير مطابق لهذا الحساب', 'error'); return; }
+        clearFailedLogin(phone);
+        state.sessionPhone = existingUser.phone;
+        await idbPut('sessions', { id: 'current', phone: existingUser.phone, updatedAt: Date.now() });
+        await enterApp();
+        if (isAdminSession(existingUser)) await setNavSection('admin');
+        toast('تم تسجيل الدخول بنجاح', 'success');
+        return;
+      }
+
+      if (!nameInput) { toast('يرجى إدخال الاسم الكامل', 'error'); return; }
+      if (!state.otpChallenge || state.otpChallenge.phone !== phone) { toast('يرجى طلب رمز التحقق أولاً', 'error'); return; }
+      if (Date.now() > state.otpChallenge.expiresAt) { toast('انتهت صلاحية رمز التحقق', 'error'); return; }
+      if (state.otpChallenge.attempts >= 5) { toast('تم تجاوز الحد الأقصى للمحاولات', 'error'); return; }
+      state.otpChallenge.attempts += 1;
+      if (otpInput !== state.otpChallenge.code) { toast('رمز التحقق غير صحيح', 'error'); return; }
+
+      const refCode = 'IRQ' + phone.slice(-4) + Math.floor(10 + Math.random() * 89);
+      const newUser = { id: phone, phone, name: nameInput, role: 'user', passwordHash, refCode, referredBy: refInput || null, createdAt: Date.now() };
+      await idbPut('users', newUser);
+      await idbPut('wallets', { id: phone, balance: 0 });
+      await smartAutoSaveUser(phone);
+      if (refInput) await idbPut('referrals', { id: `ref_${phone}_${Date.now()}`, inviterCode: refInput, inviteePhone: phone, createdAt: Date.now() });
+      await recordTx(phone, 'bonus', 0, 'فتح حساب جديد (رصيد صفري)');
+
+      state.sessionPhone = phone;
+      await idbPut('sessions', { id: 'current', phone, updatedAt: Date.now() });
+      await enterApp();
+      toast('تم إنشاء الحساب وتسجيل الدخول بنجاح', 'success');
+    }
+
+    async function logout() {
+      sfx.click(); state.sessionPhone = null;
+      await idbPut('sessions', { id: 'current', phone: null, updatedAt: Date.now() });
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-gate').classList.remove('hidden');
+    }
+
+    async function enterApp() {
+      document.getElementById('auth-gate').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      await refreshHeader(); renderMatches(); await renderInstallments(); await setNavSection('lobby');
+    }
+
+    async function refreshHeader() {
+      if (!state.sessionPhone) return;
+      const acc = await idbGet('users', state.sessionPhone);
+      const wallet = await getWallet(state.sessionPhone);
+      if (!acc) return;
+      const bal = fmtIQD(wallet ? wallet.balance : 0);
+      document.getElementById('hdr-balance').textContent = bal;
+      const stBal = document.getElementById('stage-balance'); if (stBal) stBal.textContent = bal;
+      document.getElementById('sub-user-name').textContent = acc.name;
+      document.getElementById('sub-user-phone').textContent = acc.phone;
+      document.getElementById('sub-ref-code').textContent = acc.refCode;
+      document.getElementById('modal-ref-code').textContent = acc.refCode;
+      document.getElementById('nav-admin-btn').classList.toggle('hidden', !isAdminSession(acc));
+      const refs = await idbGetAll('referrals');
+      document.getElementById('modal-ref-count').textContent = String(refs.filter(r => r.inviterCode === acc.refCode).length);
+    }
+
+    async function setNavSection(sec) {
+      const acc = state.sessionPhone ? await idbGet('users', state.sessionPhone) : null;
+      if (sec === 'admin' && !isAdminSession(acc)) sec = 'lobby';
+      state.activeGame = null;
+      if (state.crash.rafId) { cancelAnimationFrame(state.crash.rafId); state.crash.rafId = null; }
+      ['lobby-view', 'matches-view', 'installments-view', 'game-stage', 'admin-panel'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      if (sec === 'lobby') document.getElementById('lobby-view').classList.remove('hidden');
+      else if (sec === 'matches') document.getElementById('matches-view').classList.remove('hidden');
+      else if (sec === 'installments') { document.getElementById('installments-view').classList.remove('hidden'); await renderInstallments(); }
+      else if (sec === 'admin') { document.getElementById('admin-panel').classList.remove('hidden'); await renderAdmin(); }
+    }
+
+    function updateInstallmentPreview() {
+      const p = Math.max(0, Math.floor(Number(document.getElementById('inst-principal').value) || 0));
+      const profit = Math.floor(p * WEEKLY_PLAN_RATE);
+      document.getElementById('inst-preview-profit').textContent = fmtIQD(profit);
+      document.getElementById('inst-preview-total').textContent = fmtIQD(p + profit);
+    }
+
+    async function createInstallment() {
+      sfx.click();
+      const phone = state.sessionPhone;
+      const rawPrincipal = Math.floor(Number(document.getElementById('inst-principal').value) || 0);
+      if (rawPrincipal < 5000) { toast('الحد الأدنى لخطة الأقساط 5,000 IQD', 'error'); return; }
+      const wallet = await getWallet(phone);
+      if (wallet.balance < rawPrincipal) { toast('الرصيد غير كافٍ لتفعيل الخطة', 'error'); return; }
+      await setWalletBalance(phone, wallet.balance - rawPrincipal);
+      const now = Date.now();
+      const profit = Math.floor(rawPrincipal * WEEKLY_PLAN_RATE);
+      await idbPut('installments', { id: `plan_${phone}_${now}`, phone, principal: rawPrincipal, rate: WEEKLY_PLAN_RATE, profit, totalAmount: rawPrincipal + profit, createdAt: now, dueAt: now + WEEKLY_PLAN_MS, status: 'locked' });
+      await recordTx(phone, 'installment_lock', -rawPrincipal, 'حجز خطة أسبوعية 20%');
+      await refreshHeader(); await renderInstallments();
+      toast('تم تفعيل الخطة الأسبوعية بنجاح', 'success');
+    }
+
+    async function claimInstallment(planId) {
+      const plan = await idbGet('installments', planId);
+      if (!plan || plan.status !== 'locked') { toast('تمت تسوية هذه الخطة مسبقاً', 'info'); return; }
+      if (Date.now() < plan.dueAt) { toast('لم يحن موعد الاستحقاق بعد', 'info'); return; }
+      plan.status = 'paid'; plan.claimedAt = Date.now();
+      await idbPut('installments', plan);
+      const wallet = await getWallet(plan.phone);
+      await setWalletBalance(plan.phone, wallet.balance + plan.totalAmount);
+      await recordTx(plan.phone, 'installment_payout', plan.totalAmount, 'استحقاق خطة أسبوعية 20%');
+      await refreshHeader(); await renderInstallments(); toast('تمت إضافة المستحقات إلى رصيدك', 'success');
+    }
+
+    async function renderInstallments() {
+      const all = await idbGetAll('installments');
+      const mine = all.filter(p => p.phone === state.sessionPhone).sort((a, b) => b.createdAt - a.createdAt);
+      const box = document.getElementById('installments-list');
+      if (!mine.length) { box.innerHTML = '<div class="glass rounded-xl p-4 text-xs text-slate-300">لا توجد خطط أقساط نشطة حالياً.</div>'; return; }
+      box.innerHTML = mine.map((p) => {
+        const ready = p.status === 'locked' && Date.now() >= p.dueAt;
+        const badge = p.status === 'paid' ? '<span class="text-neon-green font-black">مدفوعة</span>' : '<span class="text-amber-300 font-black">محجوزة</span>';
+        const btn = p.status === 'locked' ? `<button type="button" data-action="claim-plan" data-plan="${p.id}" class="mt-2 px-3 py-1.5 rounded-lg text-xs font-black ${ready ? 'bg-emerald-500 text-navy-950' : 'bg-navy-800 text-slate-400'}">${ready ? 'استلام المستحقات' : 'قيد الانتظار'}</button>` : '';
+        return `<div class="glass rounded-xl p-4 space-y-1 text-xs"><div class="flex items-center justify-between"><strong class="text-white font-mono">${fmtIQD(p.principal)}</strong>${badge}</div><div class="text-slate-300">العائد: <span class="text-neon-green font-mono">${fmtIQD(p.profit)}</span> • المجموع: <span class="text-gold-400 font-mono">${fmtIQD(p.totalAmount)}</span></div>${btn}</div>`;
+      }).join('');
+    }
+
+    function renderMatches(league = state.matchLeague) {
+      state.matchLeague = league || 'all';
+      const stake = Math.max(1000, Math.floor(Number(document.getElementById('matches-stake')?.value) || 5000));
+      const matches = [
+        { id: 'm1', group: 'iraq', teams: 'الزوراء × القوة الجوية', league: 'دوري نجوم العراق', odd: '2.10', live: '64\'' },
+        { id: 'm2', group: 'iraq', teams: 'الشرطة × الطلبة', league: 'دوري نجوم العراق', odd: '1.85', live: '31\'' },
+        { id: 'm3', group: 'euro', teams: 'ريال مدريد × برشلونة', league: 'الدوري الإسباني', odd: '2.35', live: '78\'' },
+        { id: 'm4', group: 'euro', teams: 'أرسنال × ليفربول', league: 'الدوري الإنجليزي', odd: '2.60', live: '19\'' }
+      ].filter(m => state.matchLeague === 'all' || m.group === state.matchLeague);
+      document.getElementById('matches-list').innerHTML = matches.map((m) => `
+        <div class="glass rounded-xl p-4 flex items-center justify-between gap-3">
+          <div><div class="text-[11px] font-bold text-sky-300">${m.league} • LIVE ${m.live}</div><div class="text-sm font-black text-white mt-0.5">${m.teams}</div></div>
+          <button type="button" data-action="bet-match" data-odd="${m.odd}" data-teams="${m.teams}" class="bg-sky-500 text-navy-950 font-black text-xs px-3.5 py-2 rounded-xl font-mono shrink-0">رهان ${stake.toLocaleString('en-US')} • ${m.odd}x</button>
+        </div>
+      `).join('');
+    }
+
+    async function betMatch(teams, odd) {
+      const stake = Math.max(1000, Math.floor(Number(document.getElementById('matches-stake')?.value) || 5000));
+      const parsedOdd = Math.max(1.1, Number(odd) || 1.85);
+      const wallet = await getWallet(state.sessionPhone);
+      if (wallet.balance < stake) { toast('الرصيد غير كافٍ', 'error'); return; }
+      const won = Math.random() < Math.min(0.55, Math.max(0.28, 0.9 / parsedOdd));
+      const payout = won ? Math.floor(stake * parsedOdd) : 0;
+      await setWalletBalance(state.sessionPhone, wallet.balance - stake + payout);
+      await recordTx(state.sessionPhone, won ? 'win' : 'loss', payout - stake, `مباراة ${teams} (${parsedOdd}x)`);
+      await refreshHeader();
+      toast(won ? `ربحت ${fmtIQD(payout)}` : 'لم يحالفك الحظ في هذه الجولة', won ? 'success' : 'info');
+    }
+
+    function openGame(game) {
+      sfx.click(); state.activeGame = game;
+      if (state.crash.rafId) { cancelAnimationFrame(state.crash.rafId); state.crash.rafId = null; }
+      ['lobby-view', 'matches-view', 'installments-view', 'admin-panel'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      document.getElementById('game-stage').classList.remove('hidden');
+      document.getElementById('stage-title').textContent = game.toUpperCase();
+      refreshHeader();
+      document.getElementById('stage-body').innerHTML = `<div class="studio-frame rounded-2xl p-5 space-y-4 text-center"><div class="felt-table rounded-2xl py-8 px-4 space-y-2"><div id="quick-result" class="text-3xl font-black text-gold-400">جاهز للعب</div><div class="text-xs text-slate-200">اختر مبلغ الرهان لبدء الجولة</div></div><div class="flex items-center justify-center gap-2 flex-wrap"><input id="quick-bet" type="number" min="500" step="500" value="2000" class="w-36 bg-navy-950 border border-white/15 rounded-xl px-3 py-2 text-sm text-white font-mono text-center" /><button type="button" data-action="quick-play" class="crash-orange-btn text-white font-black text-sm px-6 py-2.5 rounded-xl">لعب الآن</button></div></div>`;
+    }
+
+    async function quickPlay() {
+      const amt = Math.max(500, Math.floor(Number(document.getElementById('quick-bet').value) || 500));
+      const wallet = await getWallet(state.sessionPhone); if (wallet.balance < amt) { toast('الرصيد غير كافٍ', 'error'); return; }
+      const won = Math.random() < 0.45; const payout = won ? Math.floor(amt * 1.9) : 0;
+      await setWalletBalance(state.sessionPhone, wallet.balance - amt + payout);
+      await recordTx(state.sessionPhone, won ? 'win' : 'loss', payout - amt, `جولة ${state.activeGame}`);
+      await refreshHeader();
+      document.getElementById('quick-result').textContent = won ? `ربحت ${fmtIQD(payout)}` : 'لم يحالفك الحظ';
+      won ? sfx.win() : sfx.lose();
+    }
+
+    function validateVoucherAlgorithm(carrier, voucher) {
+      const digits = String(voucher || '').replace(/\D+/g, '');
+      if (digits.length < 10 || digits.length > 16) return { ok: false, reason: 'رقم الكرت يجب أن يتكون من 10 إلى 16 رقماً' };
+      if (/^(\d)\1+$/.test(digits)) return { ok: false, reason: 'رقم الكرت غير صالح' };
+      const sum = digits.split('').reduce((acc, d, idx) => acc + (Number(d) * ((idx % 3) + 1)), 0);
+      if (sum % 7 === 0) return { ok: false, reason: 'فشل تحقق خوارزمية الكرت' };
+      return { ok: true, voucher: `${carrier.slice(0, 3).toUpperCase()}_${digits}` };
+    }
+
+    async function submitDeposit() {
+      const rawVoucher = String(document.getElementById('deposit-voucher').value || '').trim().replace(/\s+/g, '');
+      const amount = Math.floor(Number(document.getElementById('deposit-amount').value) || 0);
+      if (amount < 1000 || amount > 5000000) { toast('مبلغ الشحن يجب أن يكون بين 1,000 و 5,000,000 IQD', 'error'); return; }
+      const check = validateVoucherAlgorithm(state.carrier, rawVoucher);
+      if (!check.ok) { toast(check.reason, 'error'); return; }
+      const txs = await idbGetAll('transactions');
+      if (txs.some(t => t.type === 'deposit' && (t.voucher === check.voucher || t.rawVoucher === rawVoucher))) { toast('هذا الكرت مستخدم مسبقاً', 'error'); return; }
+      const tx = await recordTx(state.sessionPhone, 'deposit', amount, `شحن ${state.carrier} (مؤكد)`);
+      tx.voucher = check.voucher; tx.rawVoucher = rawVoucher; tx.carrier = state.carrier;
+      await idbPut('transactions', tx);
+      const wallet = await getWallet(state.sessionPhone);
+      await setWalletBalance(state.sessionPhone, wallet.balance + amount);
+      document.getElementById('deposit-voucher').value = '';
+      await refreshHeader(); document.getElementById('deposit-modal').classList.add('hidden');
+      toast('تمت إضافة الرصيد بنجاح', 'success');
+    }
+
+    async function submitWithdraw() {
+      const dest = String(document.getElementById('withdraw-dest').value || '').trim();
+      const amount = Math.floor(Number(document.getElementById('withdraw-amount').value) || 0);
+      if (!dest) { toast('أدخل رقم المستلم', 'error'); return; }
+      if (amount < MIN_WITHDRAW) { toast('الحد الأدنى للسحب 5,000 IQD', 'error'); return; }
+      const wallet = await getWallet(state.sessionPhone);
+      if (wallet.balance < amount) { toast('الرصيد غير كافٍ', 'error'); return; }
+      const net = amount - Math.floor(amount * WITHDRAW_FEE_RATE);
+      await setWalletBalance(state.sessionPhone, wallet.balance - amount);
+      await recordTx(state.sessionPhone, 'withdraw', -amount, `سحب صافي ${fmtIQD(net)} (عمولة 5%)`);
+      await refreshHeader(); document.getElementById('withdraw-modal').classList.add('hidden');
+      toast(`تم تسجيل طلب السحب (${fmtIQD(net)})`, 'success');
+    }
+
+    async function openHistory() {
+      const txs = await idbGetAll('transactions');
+      const mine = txs.filter(t => t.phone === state.sessionPhone).sort((a, b) => b.createdAt - a.createdAt);
+      document.getElementById('history-list').innerHTML = mine.length ? mine.map(t => `<div class="bg-navy-950 rounded-xl p-3 flex items-center justify-between"><div><div class="font-bold text-white">${t.note}</div><div class="text-[10px] text-slate-400">${new Date(t.createdAt).toLocaleString('ar-IQ')}</div></div><div class="font-mono font-black ${t.amount >= 0 ? 'text-neon-green' : 'text-rose-400'}">${t.amount >= 0 ? '+' : ''}${fmtIQD(t.amount)}</div></div>`).join('') : '<div class="text-slate-400">لا توجد عمليات مسجلة.</div>';
+      document.getElementById('history-modal').classList.remove('hidden');
+    }
+
+    async function renderAdmin() {
+      const acc = await idbGet('users', state.sessionPhone); if (!isAdminSession(acc)) return;
+      const users = await idbGetAll('users'); const wallets = await idbGetAll('wallets'); const plans = await idbGetAll('installments'); const txs = await idbGetAll('transactions');
+      document.getElementById('adm-users-count').textContent = String(users.length);
+      document.getElementById('adm-total-balance').textContent = fmtIQD(wallets.reduce((s, w) => s + (Number(w.balance) || 0), 0));
+      document.getElementById('adm-plans-count').textContent = String(plans.length);
+      document.getElementById('adm-tx-count').textContent = String(txs.length);
+      document.getElementById('adm-users-list').innerHTML = users.map(u => { const w = wallets.find(x => x.id === u.phone); return `<div class="bg-navy-950 rounded-xl px-3 py-2 flex items-center justify-between"><span class="font-mono text-white">${u.phone} — ${u.name}</span><span class="font-mono text-neon-green">${fmtIQD(w ? w.balance : 0)}</span></div>`; }).join('');
+    }
+
+    async function adminAdjustBalance() {
+      const acc = await idbGet('users', state.sessionPhone); if (!isAdminSession(acc)) return;
+      const target = normalizePhone(document.getElementById('adm-target-phone').value);
+      const amt = Math.floor(Number(document.getElementById('adm-adjust-amount').value) || 0);
+      if (!target || !amt) return;
+      const w = await getWallet(target); await setWalletBalance(target, w.balance + amt);
+      await recordTx(target, 'admin_adjust', amt, 'تعديل إداري'); await refreshHeader(); await renderAdmin(); toast('تم تحديث الرصيد', 'success');
+    }
+
+    document.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-action]'); if (!btn) return;
+      const act = btn.dataset.action;
+      if (act === 'auth-tab') {
+        state.authTab = btn.dataset.tab; const isReg = state.authTab === 'register';
+        document.getElementById('auth-register-fields').classList.toggle('hidden', !isReg);
+        document.getElementById('auth-ref-wrap').classList.toggle('hidden', !isReg);
+        document.getElementById('auth-otp')?.closest('.space-y-1.5')?.classList.toggle('hidden', !isReg);
+        document.getElementById('btn-send-otp')?.classList.toggle('hidden', !isReg);
+        if (!isReg) document.getElementById('otp-preview-box')?.classList.add('hidden');
+      } else if (act === 'send-otp') await sendOTP();
+      else if (act === 'verify-auth') await verifyAuth();
+      else if (act === 'logout') await logout();
+      else if (act === 'nav-section') await setNavSection(btn.dataset.sec);
+      else if (act === 'go-lobby') await setNavSection('lobby');
+      else if (act === 'open-game') openGame(btn.dataset.game);
+      else if (act === 'open-modal') document.getElementById(btn.dataset.modal).classList.remove('hidden');
+      else if (act === 'close-modal') document.getElementById(btn.dataset.modal).classList.add('hidden');
+      else if (act === 'open-history') await openHistory();
+      else if (act === 'select-carrier') { state.carrier = btn.dataset.carrier; }
+      else if (act === 'submit-deposit') await submitDeposit();
+      else if (act === 'submit-withdraw') await submitWithdraw();
+      else if (act === 'copy-ref') { const ta = document.createElement('textarea'); ta.value = document.getElementById('modal-ref-code').textContent; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('تم نسخ كود الإحالة', 'success'); }
+      else if (act === 'create-installment') await createInstallment();
+      else if (act === 'claim-plan') await claimInstallment(btn.dataset.plan);
+      else if (act === 'filter-matches') renderMatches(btn.dataset.league);
+      else if (act === 'bet-match') await betMatch(btn.dataset.teams, btn.dataset.odd);
+      else if (act === 'quick-play') await quickPlay();
+      else if (act === 'admin-adjust-balance') await adminAdjustBalance();
+      else if (act === 'toggle-mute') { state.muted = !state.muted; document.getElementById('hdr-mute-icon').className = state.muted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high'; }
+    });
+
+    document.addEventListener('input', (e) => { if (e.target && e.target.id === 'inst-principal') updateInstallmentPreview(); });
+    document.addEventListener('change', (e) => { if (e.target && e.target.id === 'matches-stake') renderMatches(state.matchLeague); });
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        applySmartUILayout();
+        state.db = await openDB(); await ensureAdminAccount(); updateInstallmentPreview();
+        const sess = await idbGet('sessions', 'current');
+        if (sess && sess.phone) {
+          const restored = await smartRestoreUserIfNeeded(sess.phone, null);
+          if (restored) { state.sessionPhone = restored.phone; await enterApp(); }
+        }
+        setInterval(() => { if (state.sessionPhone) smartAutoSaveUser(state.sessionPhone); }, 20000);
+      } catch (_) { toast('تعذر تهيئة التخزين المحلي', 'error'); }
+    });
+  </script>
+</body>
+</html>

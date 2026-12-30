@@ -1,0 +1,6 @@
+{
+  "name": "عراق بيت وكازينو - IraqBet Casino",
+  "description": "منصة عراق بيت وكازينو التفاعلية بواجهة عربية كاملة وتخزين محلي آمن بـ IndexedDB مع 8 ألعاب كازينو، المباريات، خطط الأقساط الأسبوعية، ولوحة الإدارة.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
